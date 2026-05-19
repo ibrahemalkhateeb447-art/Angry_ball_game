@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Angry Ball Pinball - Compact Screen</title>
+  <style>
+    :root {
+      --bg-dark: #05020a;
+      --panel-dark: #120a21;
+      --accent-neon: #9d4edd;
+      --accent-bright: #e0aaff;
+      --text-main: #f7f4f9;
+      --danger: #ff0055;
+      --frame-silver: #2b2538;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: 'Segoe UI', Roboto, sans-serif;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    .screen {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      transition: opacity 0.4s ease, transform 0.4s ease;
+      padding: 10px;
+    }
+
+    .hidden {
+      opacity: 0;
+      transform: scale(0.95);
+      pointer-events: none;
+    }
+
+    .menu-panel {
+      background: linear-gradient(135deg, var(--panel-dark), #240046);
+      padding: 2rem;
+      border-radius: 20px;
+      box-shadow: 0 15px 40px rgba(0, 0, 0, 0.8), 0 0 20px rgba(157, 78, 221, 0.2);
+      text-align: center;
+      border: 2px solid var(--accent-neon);
+      max-width: 320px;
+      width: 100%;
+    }
+
+    h1 {
+      font-size: 2.5rem;
+      margin-bottom: 1.5rem;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      background: linear-gradient(to right, #ff0055, var(--accent-bright));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 0 15px rgba(255, 0, 85, 0.3);
+    }
+
+    .btn {
+      display: block;
+      width: 100%;
+      padding: 0.8rem 1.5rem;
+      margin: 0.8rem 0;
+      font-size: 1rem;
+      font-weight: bold;
+      text-transform: uppercase;
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.03);
+      border: 2px solid var(--accent-neon);
+      border-radius: 50px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .btn:hover {
+      background: var(--accent-neon);
+      box-shadow: 0 0 15px var(--accent-neon);
+      transform: translateY(-2px);
+    }
+
+    #game-container {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      height: 100%;
+      max-height: 95vh;
+      width: 100%;
+      max-width: 800px;
+    }
+
+    #hud {
+      background: var(--panel-dark);
+      padding: 1rem;
+      border-radius: 16px;
+      border: 2px solid var(--accent-neon);
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+      width: 140px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+    }
+
+    .hud-label {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #8a7a9e;
+      margin-bottom: 0.1rem;
+    }
+
+    .hud-value {
+      font-size: 1.4rem;
+      font-weight: bold;
+      font-family: monospace;
+    }
+
+    #timer-val { color: var(--danger); }
+    #gems-val { color: #00f5d4; }
+    #lives-val { color: #ffb703; }
+    #perks-val { font-size: 0.75rem; color: #a2d2ff; }
+
+    .canvas-frame {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100%;
+      justify-content: center;
+    }
+
+    #canvas-wrapper {
+      position: relative;
+      background-color: #240046;
+      border-radius: 20px;
+      border: 10px solid var(--frame-silver);
+      outline: 3px solid var(--accent-neon);
+      box-shadow: 
+        0 15px 40px rgba(0,0,0,0.9), 
+        0 0 25px rgba(157, 78, 221, 0.15),
+        inset 0 0 20px rgba(0,0,0,0.9);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+    }
+
+    canvas {
+      display: block;
+      width: 360px;
+      height: 510px;
+    }
+    
+    .controls-hint {
+      margin-top: 0.5rem;
+      font-size: 0.75rem;
+      letter-spacing: 1px;
+      color: rgba(255,255,255,0.3);
+      text-transform: uppercase;
+      text-align: center;
+    }
+
+    #shop-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(5, 2, 10, 0.96);
+      z-index: 100;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    #shop-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .shop-content {
+      background: var(--panel-dark);
+      padding: 1.8rem;
+      border-radius: 20px;
+      border: 2px solid var(--accent-bright);
+      width: 90%;
+      max-width: 360px;
+      box-shadow: 0 0 30px rgba(224, 170, 255, 0.15);
+    }
+
+    .shop-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+      border-bottom: 1px solid rgba(224, 170, 255, 0.15);
+      padding-bottom: 0.8rem;
+    }
+
+    .shop-gems-count {
+      font-size: 1.1rem;
+      color: #00f5d4;
+      font-weight: bold;
+    }
+
+    .shop-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(255,255,255,0.02);
+      padding: 0.8rem;
+      border-radius: 12px;
+      margin-bottom: 0.8rem;
+      border: 1px solid rgba(157, 78, 221, 0.15);
+    }
+
+    .shop-item-details h3 {
+      font-size: 0.95rem;
+      color: var(--accent-bright);
+      margin-bottom: 0.1rem;
+    }
+
+    .shop-item-details p {
+      font-size: 0.75rem;
+      color: #999;
+    }
+
+    .btn-buy {
+      background: #00f5d4;
+      color: var(--bg-dark);
+      border: none;
+      padding: 0.5rem 1rem;
+      font-weight: bold;
+      border-radius: 16px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-size: 0.85rem;
+    }
+
+    .btn-buy:hover:not(:disabled) {
+      background: #00bbf9;
+      box-shadow: 0 0 10px rgba(0, 245, 212, 0.4);
+    }
+
+    .btn-buy:disabled {
+      background: #333;
+      color: #666;
+      cursor: not-allowed;
+    }
+
+    .btn-close-shop {
+      background: transparent;
+      border: 1px solid var(--danger);
+      color: var(--danger);
+      margin-top: 0.8rem;
+    }
+
+    .btn-close-shop:hover {
+      background: var(--danger);
+      color: white;
+      box-shadow: 0 0 12px var(--danger);
+    }
+
+    @media (max-width: 700px) {
+      #game-container {
+        flex-direction: column;
+        justify-content: flex-start;
+        overflow-y: auto;
+      }
+      #hud {
+        flex-direction: row;
+        width: 100%;
+        height: auto;
+        padding: 0.6rem;
+        justify-content: space-around;
+      }
+      .hud-value { font-size: 1.1rem; }
+      canvas { 
+        width: 280px;
+        height: 396px; 
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="menu-screen" class="screen">
+    <div class="menu-panel">
+      <h1>Angry Ball</h1>
+      <button class="btn" id="btn-start">Start play</button>
+      <button class="btn" id="btn-shop-menu">Shop</button>
+    </div>
+  </div>
+
+  <div id="shop-overlay">
+    <div class="shop-content">
+      <div class="shop-header">
+        <h2>Upgrade Shop</h2>
+        <div class="shop-gems-count">Gems: <span id="shop-gems-val">0</span></div>
+      </div>
+      
+      <div class="shop-item">
+        <div class="shop-item-details">
+          <h3>Extra Life</h3>
+          <p>Respawns the ball once after falling.</p>
+        </div>
+        <button class="btn-buy" data-item="life">3 Gems</button>
+      </div>
+
+      <div class="shop-item">
+        <div class="shop-item-details">
+          <h3>Spring Bumper</h3>
+          <p>Temporary safety spring at the bottom pit.</p>
+        </div>
+        <button class="btn-buy" data-item="spring">3 Gems</button>
+      </div>
+
+      <div class="shop-item">
+        <div class="shop-item-details">
+          <h3>Time Extension</h3>
+          <p>Adds +15 seconds to the dynamic timer.</p>
+        </div>
+        <button class="btn-buy" data-item="time">3 Gems</button>
+      </div>
+
+      <button class="btn btn-close-shop" id="btn-close-shop">Return</button>
+    </div>
+  </div>
+
+  <div id="game-screen" class="screen hidden">
+    <div id="game-container">
+      
+      <div id="hud">
+        <div>
+          <div class="hud-label">Time Remaining</div>
+          <div id="timer-val" class="hud-value">60s</div>
+        </div>
+        <div>
+          <div class="hud-label">Gems Collected</div>
+          <div id="gems-val" class="hud-value">0</div>
+        </div>
+        <div>
+          <div class="hud-label">Extra Lives</div>
+          <div id="lives-val" class="hud-value">0</div>
+        </div>
+        <div>
+          <div class="hud-label">Active Perks</div>
+          <div id="perks-val">None</div>
+        </div>
+        <button class="btn" id="btn-shop-game" style="font-size:0.85rem; padding:0.4rem; margin:0;">Shop</button>
+        <button class="btn" id="btn-quit" style="font-size:0.8rem; padding:0.4rem; margin:0; border-color:var(--danger)">Quit</button>
+      </div>
+
+      <div class="canvas-frame">
+        <div id="canvas-wrapper">
+          <canvas id="gameCanvas" width="360" height="510"></canvas>
+        </div>
+        <div class="controls-hint">Use ARROWS or CLICK/TAP sides</div>
+      </div>
+
+    </div>
+  </div>
+
+  <div id="fall-screen" class="screen hidden">
+    <div class="menu-panel">
+      <h1>You Fall!</h1>
+      <button class="btn" id="btn-fall-restart">Restart</button>
+      <button class="btn" id="btn-fall-home">Home</button>
+    </div>
+  </div>
+
+  <script>
+    // --- STATE MANAGEMENT ---
+    let gameState = 'MENU'; 
+    let totalGems = 0;
+    let countdownTime = 60; 
+    let timerInterval = null;
+    let runningSecondsCount = 0;
+
+    let inventory = {
+      extraLives: 0,
+      springBumpers: 0
+    };
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const keys = {
+      ArrowLeft: false,
+      ArrowRight: false
+    };
+
+    // --- SCALED DOWN OBJECTS FOR COMPACT MODE ---
+    const physics = {
+      gravity: 0.45,       
+      maxVelocity: 22      
+    };
+
+    let ball = {
+      x: 180,
+      y: 15,
+      vx: 4,
+      vy: 0,
+      radius: 11,          
+      angerLevel: 0,
+      speedMultiplier: 1.0,
+      color: '#ff5400'
+    };
+
+    let leftFlipper = {
+      pivotX: 90,
+      pivotY: 455,
+      length: 65,          
+      restAngle: 0.35,  
+      upAngle: -0.55,   
+      currentAngle: 0.35,
+      angularVelocity: 0,
+      isFlippingUp: false,
+      side: 'left'
+    };
+
+    let rightFlipper = {
+      pivotX: 270,
+      pivotY: 455,
+      length: 65,          
+      restAngle: Math.PI - 0.35,
+      upAngle: Math.PI + 0.55,
+      currentAngle: Math.PI - 0.35,
+      angularVelocity: 0,
+      isFlippingUp: false,
+      side: 'right'
+    };
+
+    const guideRails = [
+      { x1: 0, y1: 390, x2: 90, y2: 455 },
+      { x1: 360, y1: 390, x2: 270, y2: 455 }
+    ];
+
+    const topArch = {
+      centerX: 180,
+      centerY: 110,
+      radius: 80,
+      thickness: 8
+    };
+
+    const topArchOuter = {
+      centerX: 180,
+      centerY: 110,
+      radius: 120, 
+      thickness: 8
+    };
+
+    let currentGem = { x: 0, y: 0, size: 13 };
+    function randomizeGem() {
+      currentGem.x = Math.random() * (canvas.width - 30) + 15;
+      currentGem.y = Math.random() * 175 + 255; 
+    }
+
+    const magnets = [
+      { x: 60, y: 285, radius: 18, pullForce: 0.35 },
+      { x: 300, y: 285, radius: 18, pullForce: 0.35 },
+      { x: 180, y: 360, radius: 22, pullForce: 0.45 }
+    ];
+
+    let smallCircleTarget = { x: 0, y: 0, radius: 11, active: false };
+    function spawnSmallCircleTarget() {
+      smallCircleTarget.x = Math.random() * (canvas.width - 40) + 20;
+      smallCircleTarget.y = Math.random() * (canvas.height - 160) + 80;
+      smallCircleTarget.active = true;
+    }
+
+    let particleSystems = [];
+    let springAnimationTimer = 0;
+    let isLoopRunning = false;
+
+    // --- UI ACTION EVENTS ---
+    document.getElementById('btn-start').addEventListener('click', () => {
+      document.getElementById('menu-screen').classList.add('hidden');
+      document.getElementById('game-screen').classList.remove('hidden');
+      startGameRound();
+    });
+
+    document.getElementById('btn-fall-home').addEventListener('click', () => {
+      document.getElementById('fall-screen').classList.add('hidden');
+      document.getElementById('menu-screen').classList.remove('hidden');
+      gameState = 'MENU';
+    });
+
+    document.getElementById('btn-fall-restart').addEventListener('click', () => {
+      document.getElementById('fall-screen').classList.add('hidden');
+      document.getElementById('game-screen').classList.remove('hidden');
+      startGameRound();
+    });
+
+    const shopOverlay = document.getElementById('shop-overlay');
+    
+    function updateShopUI() {
+      document.getElementById('shop-gems-val').textContent = totalGems;
+      document.getElementById('gems-val').textContent = totalGems;
+      document.getElementById('lives-val').textContent = inventory.extraLives;
+      
+      let perkText = [];
+      if (inventory.springBumpers > 0) perkText.push(`Spring (${inventory.springBumpers})`);
+      document.getElementById('perks-val').textContent = perkText.length ? perkText.join(', ') : 'None';
+
+      // Required gems changed from 10 to 3
+      document.querySelectorAll('.btn-buy').forEach(btn => {
+        btn.disabled = totalGems < 3; 
+      });
+    }
+
+    document.getElementById('btn-shop-menu').addEventListener('click', () => {
+      shopOverlay.classList.add('active');
+      updateShopUI();
+    });
+
+    document.getElementById('btn-shop-game').addEventListener('click', () => {
+      shopOverlay.classList.add('active');
+      updateShopUI();
+    });
+
+    document.getElementById('btn-close-shop').addEventListener('click', () => {
+      shopOverlay.classList.remove('active');
+    });
+
+    document.getElementById('btn-quit').addEventListener('click', () => {
+      endGameRound();
+      document.getElementById('game-screen').classList.add('hidden');
+      document.getElementById('menu-screen').classList.remove('hidden');
+    });
+
+    document.querySelectorAll('.btn-buy').forEach(button => {
+      button.addEventListener('click', (e) => {
+        // Cost updated from 10 to 3
+        if (totalGems >= 3) { 
+          totalGems -= 3;
+          const itemType = e.target.getAttribute('data-item');
+          
+          if (itemType === 'life') {
+            inventory.extraLives++;
+          } else if (itemType === 'spring') {
+            inventory.springBumpers++;
+          } else if (itemType === 'time') {
+            countdownTime += 15;
+            document.getElementById('timer-val').textContent = countdownTime + 's';
+          }
+          updateShopUI();
+        }
+      });
+    });
+
+    // --- ENGINE LOOP TRIGGERS ---
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') keys[e.key] = true;
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') keys[e.key] = false;
+    });
+
+    window.addEventListener('mousedown', (e) => {
+      if (gameState === 'PLAYING' && !shopOverlay.classList.contains('active')) {
+        if (e.clientX < window.innerWidth / 2) keys.ArrowLeft = true;
+        else keys.ArrowRight = true;
+      }
+    });
+
+    window.addEventListener('mouseup', () => {
+      keys.ArrowLeft = false;
+      keys.ArrowRight = false;
+    });
+
+    window.addEventListener('touchstart', (e) => {
+      if (gameState === 'PLAYING' && !shopOverlay.classList.contains('active')) {
+        const touchX = e.touches[0].clientX;
+        if (touchX < window.innerWidth / 2) keys.ArrowLeft = true;
+        else keys.ArrowRight = true;
+      }
+    });
+
+    window.addEventListener('touchend', () => {
+      keys.ArrowLeft = false;
+      keys.ArrowRight = false;
+    });
+
+    function startGameRound() {
+      gameState = 'PLAYING';
+      countdownTime = 60; 
+      runningSecondsCount = 0;
+      particleSystems = [];
+      springAnimationTimer = 0;
+      smallCircleTarget.active = false;
+      
+      randomizeGem();
+      resetBallInstance(true); 
+      updateShopUI();
+
+      document.getElementById('timer-val').textContent = countdownTime + 's';
+      clearInterval(timerInterval);
+      
+      timerInterval = setInterval(() => {
+        if (gameState === 'PLAYING' && !shopOverlay.classList.contains('active')) {
+          countdownTime--;
+          runningSecondsCount++;
+          document.getElementById('timer-val').textContent = countdownTime + 's';
+          
+          if (runningSecondsCount % 30 === 0) {
+            spawnSmallCircleTarget();
+          }
+
+          if (countdownTime <= 0) {
+            handleBallLoss();
+          }
+        }
+      }, 1000);
+
+      if (!isLoopRunning) {
+        isLoopRunning = true;
+        requestAnimationFrame(gameEngineTick);
+      }
+    }
+
+    function endGameRound() {
+      gameState = 'MENU';
+      clearInterval(timerInterval);
+    }
+
+    // --- GAME PHYSICS LOGIC ---
+    function handleBallLoss() {
+      gameState = 'FALLEN';
+      clearInterval(timerInterval);
+      document.getElementById('game-screen').classList.add('hidden');
+      document.getElementById('fall-screen').classList.remove('hidden');
+    }
+
+    function resetBallInstance(fullReset = false) {
+      if (fullReset) {
+        ball.angerLevel = 0;
+        ball.speedMultiplier = 1.0;
+        ball.color = '#ff7b00';
+      } else {
+        ball.angerLevel++;
+        ball.speedMultiplier = 1.0 + (ball.angerLevel * 0.3);
+        const dynamicRed = Math.min(255, 180 + (ball.angerLevel * 25));
+        ball.color = `rgb(${dynamicRed}, 10, 30)`;
+      }
+      
+      ball.x = 180;
+      ball.y = 5; 
+      ball.vx = (Math.random() - 0.5) * 8; 
+      ball.vy = 2; 
+    }
+
+    function emitParticles(x, y, color, count = 6) {
+      for (let i = 0; i < count; i++) {
+        particleSystems.push({
+          x: x, y: y,
+          vx: (Math.random() - 0.5) * 5,
+          vy: (Math.random() - 0.5) * 5,
+          radius: Math.random() * 2 + 1,
+          alpha: 1.0,
+          color: color
+        });
+      }
+    }
+
+    function gameEngineTick() {
+      if (gameState !== 'PLAYING') {
+        isLoopRunning = false;
+        return; 
+      }
+
+      if (!shopOverlay.classList.contains('active')) {
+        updatePhysicsSimulation();
+        renderPlayfield();
+      }
+      
+      requestAnimationFrame(gameEngineTick);
+    }
+
+    function updatePhysicsSimulation() {
+      magnets.forEach(m => {
+        let dx = m.x - ball.x;
+        let dy = m.y - ball.y;
+        let dist = Math.hypot(dx, dy);
+        if (dist < 130 && dist > 8) {
+          ball.vx += (dx / dist) * m.pullForce;
+          ball.vy += (dy / dist) * m.pullForce;
+        }
+      });
+
+      ball.vy += physics.gravity;
+      ball.x += ball.vx;
+      ball.y += ball.vy;
+
+      let speedVector = Math.hypot(ball.vx, ball.vy);
+      if (speedVector > physics.maxVelocity * ball.speedMultiplier) {
+        ball.vx = (ball.vx / speedVector) * physics.maxVelocity * ball.speedMultiplier;
+        ball.vy = (ball.vy / speedVector) * physics.maxVelocity * ball.speedMultiplier;
+      }
+
+      if (ball.x - ball.radius < 0) {
+        ball.x = ball.radius;
+        ball.vx *= -0.92;    
+      } else if (ball.x + ball.radius > canvas.width) {
+        ball.x = canvas.width - ball.radius;
+        ball.vx *= -0.92;    
+      }
+
+      if (ball.y - ball.radius < 0) {
+        ball.y = ball.radius;
+        ball.vy *= -0.92;    
+      }
+
+      let archDx = ball.x - topArch.centerX;
+      let archDy = ball.y - topArch.centerY;
+      let archDist = Math.hypot(archDx, archDy);
+
+      if (ball.y <= topArch.centerY) {
+        let innerWallBound = topArch.radius + (topArch.thickness / 2) + ball.radius;
+        let outerWallBound = topArchOuter.radius - (topArchOuter.thickness / 2) - ball.radius;
+
+        if (archDist < innerWallBound) {
+          let nx = archDx / archDist;
+          let ny = archDy / archDist;
+          ball.x = topArch.centerX + nx * innerWallBound;
+          ball.y = topArch.centerY + ny * innerWallBound;
+
+          let dotProduct = ball.vx * nx + ball.vy * ny;
+          ball.vx = (ball.vx - 2 * dotProduct * nx) * 1.15; 
+          ball.vy = (ball.vy - 2 * dotProduct * ny) * 1.15;
+          emitParticles(ball.x, ball.y, '#00f5d4', 8);
+        }
+        else if (archDist > outerWallBound) {
+          let nx = archDx / archDist;
+          let ny = archDy / archDist;
+          ball.x = topArchOuter.centerX + nx * outerWallBound;
+          ball.y = topArchOuter.centerY + ny * outerWallBound;
+
+          let dotProduct = ball.vx * nx + ball.vy * ny;
+          ball.vx = (ball.vx - 2 * dotProduct * nx) * 1.15; 
+          ball.vy = (ball.vy - 2 * dotProduct * ny) * 1.15;
+          emitParticles(ball.x, ball.y, '#e0aaff', 8);
+        }
+      }
+
+      if (ball.x + ball.radius > currentGem.x && ball.x - ball.radius < currentGem.x + currentGem.size &&
+          ball.y + ball.radius > currentGem.y && ball.y - ball.radius < currentGem.y + currentGem.size) {
+        totalGems++;
+        emitParticles(currentGem.x + 6, currentGem.y + 6, '#00f5d4', 10);
+        randomizeGem();
+        updateShopUI();
+      }
+
+      if (smallCircleTarget.active) {
+        let targetDist = Math.hypot(ball.x - smallCircleTarget.x, ball.y - smallCircleTarget.y);
+        if (targetDist < ball.radius + smallCircleTarget.radius) {
+          countdownTime += 15; 
+          document.getElementById('timer-val').textContent = countdownTime + 's';
+          emitParticles(smallCircleTarget.x, smallCircleTarget.y, '#ff0055', 15);
+          smallCircleTarget.active = false; 
+        }
+      }
+
+      processFlipperKinematics(leftFlipper, keys.ArrowLeft);
+      processFlipperKinematics(rightFlipper, keys.ArrowRight);
+      evaluateLineCollision(leftFlipper);
+      evaluateLineCollision(rightFlipper);
+
+      for (let rail of guideRails) {
+        processStaticLineCollision(rail.x1, rail.y1, rail.x2, rail.y2);
+      }
+
+      if (ball.y > canvas.height + 40) {
+        if (inventory.springBumpers > 0) {
+          inventory.springBumpers--;
+          springAnimationTimer = 20; 
+          ball.y = 485;
+          ball.vy = -16 * ball.speedMultiplier; 
+          ball.vx = (Math.random() - 0.5) * 8;
+          updateShopUI();
+        } else {
+          if (inventory.extraLives > 0) {
+            inventory.extraLives--;
+            resetBallInstance(false); 
+            updateShopUI();
+          } else {
+            handleBallLoss();
+          }
+        }
+      }
+
+      for (let i = particleSystems.length - 1; i >= 0; i--) {
+        let p = particleSystems[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.alpha -= 0.04;
+        if (p.alpha <= 0) particleSystems.splice(i, 1);
+      }
+
+      if (springAnimationTimer > 0) springAnimationTimer--;
+    }
+
+    function processFlipperKinematics(flipper, isKeyPressed) {
+      const angularSpeed = 0.45;    
+      const returnSpeed = 0.22;      
+
+      if (isKeyPressed) {
+        flipper.isFlippingUp = flipper.currentAngle !== flipper.upAngle;
+        if (flipper.side === 'left') {
+          flipper.currentAngle = Math.max(flipper.upAngle, flipper.currentAngle - angularSpeed);
+        } else {
+          flipper.currentAngle = Math.min(flipper.upAngle, flipper.currentAngle + angularSpeed);
+        }
+      } else {
+        flipper.isFlippingUp = false;
+        if (flipper.side === 'left') {
+          flipper.currentAngle = Math.min(flipper.restAngle, flipper.currentAngle + returnSpeed);
+        } else {
+          flipper.currentAngle = Math.max(flipper.restAngle, flipper.currentAngle - returnSpeed);
+        }
+      }
+    }
+
+    function evaluateLineCollision(flipper) {
+      let tipX = flipper.pivotX + Math.cos(flipper.currentAngle) * flipper.length;
+      let tipY = flipper.pivotY + Math.sin(flipper.currentAngle) * flipper.length;
+
+      let dx = tipX - flipper.pivotX;
+      let dy = tipY - flipper.pivotY;
+      let lenSq = dx * dx + dy * dy;
+
+      let t = ((ball.x - flipper.pivotX) * dx + (ball.y - flipper.pivotY) * dy) / lenSq;
+      t = Math.max(0, Math.min(1, t));
+
+      let closestX = flipper.pivotX + t * dx;
+      let closestY = flipper.pivotY + t * dy;
+
+      let distVecX = ball.x - closestX;
+      let distVecY = ball.y - closestY;
+      let distance = Math.hypot(distVecX, distVecY);
+
+      if (distance < ball.radius) {
+        let nx = distVecX / distance;
+        let ny = distVecY / distance;
+
+        ball.x = closestX + nx * ball.radius;
+        ball.y = closestY + ny * ball.radius;
+
+        if (flipper.isFlippingUp) {
+          ball.vy = -14 * ball.speedMultiplier; 
+          ball.vx += (flipper.side === 'left' ? 5 : -5) * ball.speedMultiplier; 
+          emitParticles(ball.x, ball.y, '#ffffff', 8);
+        } else {
+          let dot = ball.vx * nx + ball.vy * ny;
+          ball.vx = (ball.vx - 2 * dot * nx) * 0.85; 
+          ball.vy = (ball.vy - 2 * dot * ny) * 0.85;
+        }
+      }
+    }
+
+    function processStaticLineCollision(x1, y1, x2, y2) {
+      let dx = x2 - x1;
+      let dy = y2 - y1;
+      let lenSq = dx * dx + dy * dy;
+
+      let t = ((ball.x - x1) * dx + (ball.y - y1) * dy) / lenSq;
+      t = Math.max(0, Math.min(1, t));
+
+      let closestX = x1 + t * dx;
+      let closestY = y1 + t * dy;
+
+      let distVecX = ball.x - closestX;
+      let distVecY = ball.y - closestY;
+      let distance = Math.hypot(distVecX, distVecY);
+
+      if (distance < ball.radius) {
+        let nx = distVecX / distance;
+        let ny = distVecY / distance;
+
+        ball.x = closestX + nx * ball.radius;
+        ball.y = closestY + ny * ball.radius;
+
+        let dot = ball.vx * nx + ball.vy * ny;
+        ball.vx = (ball.vx - 2 * dot * nx) * 0.80; 
+        ball.vy = (ball.vy - 2 * dot * ny) * 0.80;
+      }
+    }
+
+    // --- VISUAL DRAW RENDERS ---
+    function renderPlayfield() {
+      ctx.fillStyle = '#240046';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.strokeStyle = 'rgba(157, 78, 221, 0.12)';
+      ctx.lineWidth = 1;
+      for(let i=0; i<canvas.width; i+=30) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, canvas.height); ctx.stroke();
+      }
+      for(let j=0; j<canvas.height; j+=30) {
+        ctx.beginPath(); ctx.moveTo(0, j); ctx.lineTo(canvas.width, j); ctx.stroke();
+      }
+
+      ctx.strokeStyle = '#00f5d4';
+      ctx.lineWidth = topArch.thickness;
+      ctx.lineCap = 'round';
+      ctx.shadowBlur = 10;
+      ctx.shadowColor = '#00f5d4';
+      ctx.beginPath();
+      ctx.arc(topArch.centerX, topArch.centerY, topArch.radius, Math.PI, 2 * Math.PI);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#e0aaff';
+      ctx.lineWidth = topArchOuter.thickness;
+      ctx.shadowColor = '#e0aaff';
+      ctx.beginPath();
+      ctx.arc(topArchOuter.centerX, topArchOuter.centerY, topArchOuter.radius, Math.PI, 2 * Math.PI);
+      ctx.stroke();
+      ctx.shadowBlur = 0; 
+
+      ctx.fillStyle = '#00f5d4';
+      ctx.shadowBlur = 8;
+      ctx.shadowColor = '#00f5d4';
+      ctx.fillRect(currentGem.x, currentGem.y, currentGem.size, currentGem.size);
+      ctx.shadowBlur = 0;
+
+      magnets.forEach(m => {
+        ctx.strokeStyle = '#ffb703';
+        ctx.lineWidth = 2.5;
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = '#ffb703';
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.radius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255, 183, 3, 0.15)';
+        ctx.fill();
+      });
+      ctx.shadowBlur = 0;
+
+      if (smallCircleTarget.active) {
+        ctx.fillStyle = '#ff0055';
+        ctx.shadowBlur = 15;
+        ctx.shadowColor = '#ff0055';
+        ctx.beginPath();
+        ctx.arc(smallCircleTarget.x, smallCircleTarget.y, smallCircleTarget.radius, 0, Math.PI * 2);
+        ctx.fill();
+        
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(smallCircleTarget.x, smallCircleTarget.y, smallCircleTarget.radius * 0.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+
+      ctx.strokeStyle = '#9d4edd';
+      ctx.lineWidth = 5;
+      for (let rail of guideRails) {
+        ctx.beginPath();
+        ctx.moveTo(rail.x1, rail.y1);
+        ctx.lineTo(rail.x2, rail.y2);
+        ctx.stroke();
+      }
+
+      if (inventory.springBumpers > 0 || springAnimationTimer > 0) {
+        ctx.fillStyle = springAnimationTimer > 0 ? '#ff0055' : '#00bbf9';
+        ctx.shadowBlur = 8;
+        ctx.shadowColor = ctx.fillStyle;
+        ctx.fillRect(90, 498, 180, 12);
+        ctx.shadowBlur = 0;
+      }
+
+      drawFlipperElement(leftFlipper);
+      drawFlipperElement(rightFlipper);
+
+      particleSystems.forEach(p => {
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = p.alpha;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.globalAlpha = 1.0; 
+
+      drawAngryBall();
+    }
+
+    function drawFlipperElement(flipper) {
+      let tipX = flipper.pivotX + Math.cos(flipper.currentAngle) * flipper.length;
+      let tipY = flipper.pivotY + Math.sin(flipper.currentAngle) * flipper.length;
+
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 9;
+      ctx.lineCap = 'round';
+      ctx.shadowBlur = 6;
+      ctx.shadowColor = '#9d4edd';
+      
+      ctx.beginPath();
+      ctx.moveTo(flipper.pivotX, flipper.pivotY); 
+      ctx.lineTo(tipX, tipY);                     
+      ctx.stroke();
+      
+      ctx.shadowBlur = 0;
+    }
+
+    // --- CHARACTER DESIGN LAB ---
+    function drawAngryBall() {
+      ctx.save();
+      ctx.translate(ball.x, ball.y);
+
+      ctx.fillStyle = ball.color;
+      ctx.shadowBlur = 8 + (ball.angerLevel * 2);
+      ctx.shadowColor = ball.color;
+      ctx.beginPath();
+      ctx.arc(0, 0, ball.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(-4, -2, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(4, -2, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = '#000000';
+      ctx.lineWidth = 1.8;
+      
+      ctx.beginPath();
+      ctx.moveTo(-7, -6 + Math.min(2, ball.angerLevel * 0.4));
+      ctx.lineTo(-1, -4 + Math.min(2, ball.angerLevel * 0.4));
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(7, -6 + Math.min(2, ball.angerLevel * 0.4));
+      ctx.lineTo(1, -4 + Math.min(2, ball.angerLevel * 0.4));
+      ctx.stroke();
+
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(-4.5, -2, 1.2, 1.2);
+      ctx.fillRect(3.5, -2, 1.2, 1.2);
+
+      ctx.beginPath();
+      ctx.arc(0, 5 + Math.min(1.5, ball.angerLevel * 0.2), 3, Math.PI, 0, false);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+  </script>
+</body>
+</html>
